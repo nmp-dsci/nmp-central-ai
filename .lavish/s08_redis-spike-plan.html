@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en" data-lavish-annotate="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shared Redis plan</title>
+<link rel="stylesheet" href="house.css">
+<link rel="stylesheet" href="project.css">
+<style>
+  /* page-local layout only. Tokens come from house.css. */
+  .hero{ border-bottom:1px solid var(--line-2); padding-bottom:var(--s5); margin-bottom:var(--s6); }
+  .stat .l b{ color:var(--ink); }
+  .stat .n.sm{ font-size:var(--t3); }
+  .mt{ margin-top:var(--s4); }
+
+  /* inline SVG figure */
+  .figscroll{ overflow-x:auto; }
+  .figscroll svg{ display:block; width:100%; min-width:720px; }
+  svg .bx{ fill:var(--panel); stroke:var(--line-3); stroke-width:1.2; }
+  svg .bx.acc{ stroke:var(--accent); stroke-width:2; }
+  svg .bx.soft{ fill:var(--band); stroke:var(--line-2); }
+  svg .bx.bad{ fill:var(--red-soft); stroke:var(--red); stroke-dasharray:5 4; }
+  svg .bx.later{ fill:none; stroke:var(--line-3); stroke-dasharray:4 4; }
+  svg .t{ fill:var(--ink); font-family:var(--sans); font-size:15px; font-weight:600; }
+  svg .m{ fill:var(--ink); font-family:var(--sans); font-size:14px; }
+  svg .s{ fill:var(--muted); font-family:var(--mono); font-size:12px; }
+  svg .s.a{ fill:var(--accent); }
+  svg .s.r{ fill:var(--red); }
+  svg .ar{ stroke:var(--line-3); stroke-width:1.5; fill:none; }
+  svg .ar.acc{ stroke:var(--accent); stroke-width:2; }
+  svg .ah{ fill:var(--line-3); }
+  svg .ah.acc{ fill:var(--accent); }
+
+  /* tables */
+  table.wide{ min-width:900px; }
+  table.mid{ min-width:680px; }
+  th.nw, td.nw{ white-space:nowrap; }
+  td .what{ color:var(--ink); font-weight:600; display:block; }
+  td .why{ color:var(--muted); font-size:var(--t-2); display:block; margin-top:2px; }
+  td.path{ font-family:var(--mono); font-size:var(--t-2); color:var(--muted); }
+  td .badge + .tag{ display:block; margin-top:2px; }
+
+  /* option cards */
+  .cards.three{ grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+  .opts{ grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); }
+  .opt h3{ display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; }
+  .opt.no{ background:var(--band); }
+  .opt .pro, .opt .con{ font-size:var(--t-1); margin:var(--s2) 0 0; padding-left:var(--s4); }
+  .opt .con li::marker{ color:var(--red); }
+  .opt .pro li::marker{ color:var(--accent); }
+  .card h3{ display:flex; gap:var(--s2); align-items:center; flex-wrap:wrap; }
+  .card p{ font-size:var(--t-1); }
+
+  /* the walkthrough */
+  .phase{ display:flex; gap:var(--s2); align-items:baseline; flex-wrap:wrap; margin:var(--s7) 0 var(--s3); }
+  .phase h3{ margin:0; font-size:var(--t1); }
+  .step p{ margin:var(--s1) 0 0; font-size:var(--t-1); }
+
+  /* code surfaces: @pierre/diffs renders into .code; a plain fallback shows if it cannot load */
+  .code{ border:1px solid var(--line-2); border-radius:var(--r); overflow:hidden; background:var(--panel);
+         margin:var(--s2) 0 var(--s4); min-width:0; }
+  .code pre.fallback{ margin:0; padding:var(--s3); font-size:var(--t-2); overflow-x:auto; }
+  .codehead{ font-family:var(--mono); font-size:var(--t-2); color:var(--muted); margin-top:var(--s4); }
+  .codehead b{ color:var(--ink); font-weight:600; }
+
+  .src li{ font-size:var(--t-1); overflow-wrap:anywhere; }
+  form.q fieldset{ border:0; padding:0; margin:0; }
+  form.q .hint{ font-size:var(--t-2); color:var(--muted); margin:0 0 var(--s2); }
+  form.q h3 .badge{ margin-left:auto; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <p class="eyebrow">nmp-central-ai &middot; shared services &middot; spike plan &middot; 2026-11-28 &middot; branch redis-spike</p>
+  <h1>One shared Redis for the portfolio. <em>Run it as Valkey, in two small containers.</em></h1>
+  <p class="lede">Add a key-value service to the platform the way Postgres and MLflow are shared. It is a pinned container on
+  the <code>nmp-central</code> network with a host-only port and one login per project, all generated from the registry. Use
+  <b>Valkey</b>, the Linux Foundation fork of Redis. It speaks the same protocol to the same client libraries under a BSD
+  licence, and its cheapest managed option on AWS costs about a fifteenth of Redis's. Split it in two:
+  <code>valkey-state</code> never drops data (queues, rate-limit counters) and <code>valkey-cache</code> may drop
+  anything (LLM and API responses).</p>
+  <div class="verdict">
+    <div class="stat accent"><div class="n">$0</div><div class="l">to run it locally: two containers capped at <b>256 MB each</b>, using about 3 MB each when idle</div></div>
+    <div class="stat"><div class="n">1</div><div class="l">project uses Redis today: <b>data-qa-agent</b>, in its own container. The s00 plan's rule is to share Redis only once a second user appears</div></div>
+    <div class="stat"><div class="n sm">US$7.37/mo</div><div class="l">cheapest managed option in Sydney: ElastiCache Serverless <b>Valkey</b>. The same service running Redis OSS starts at <b>US$109.50</b></div></div>
+    <div class="stat red"><div class="n sm">US$43/mo</div><div class="l">the trap: a <b>NAT gateway</b>, needed if an App Runner demo has to reach a cache inside a VPC</div></div>
+  </div>
+</header>
+
+<!-- ======================================================================= -->
+<section id="now">
+  <p class="eyebrow">Today</p>
+  <h2>What already exists</h2>
+  <p class="sub">The portfolio already runs Redis twice. Neither copy is shared, and both use the hostname <code>redis</code>.
+  Rate limits count within a single process, and nothing caches LLM responses.</p>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th>What</th><th>Where</th><th>What it means for this plan</th></tr></thead>
+    <tbody>
+      <tr id="now-langfuse">
+        <td><span class="what">Langfuse's Redis</span><span class="why">redis:7 in profile <code>langfuse</code>, noeviction, no published port</span></td>
+        <td class="path">docker-compose.yml:193</td>
+        <td>Private to Langfuse by design (D35). Leave it as it is. The new service must not reuse its name.</td></tr>
+      <tr id="now-dataqa">
+        <td><span class="what">data-qa-agent's Redis</span><span class="why">redis:7-alpine in profile <code>queue</code>; no password or volume, so it is in-memory on purpose</span></td>
+        <td class="path">data-qa-agent/docker-compose.yml:285</td>
+        <td>Holds the <code>agent:jobs</code> stream, the dead-letter queue and one stream of progress events per job. Its
+        <code>backend-api</code> and <code>agent-worker</code> also join <code>nmp-central</code>, so a second host named
+        <code>redis</code> there would be ambiguous. <b>This is the first project to move.</b></td></tr>
+      <tr id="now-limits">
+        <td><span class="what">In-process rate limiters</span><span class="why">the counts live in one Python process</span></td>
+        <td class="path">ConvFinQA-agent/…/serving/limits.py:1-10 &middot; data-qa backend-api/app/limits.py</td>
+        <td>Both are single-process by design, and ConvFinQA's file header calls itself "the seam" for when that changes.
+        Two workers, or two projects on one API key, each keep their own count.</td></tr>
+      <tr id="now-backoff">
+        <td><span class="what">Retry and backoff only</span><span class="why">tenacity, and retrying when the API returns <code>rate_limit</code></span></td>
+        <td class="path">P1 llm.py:29 &middot; P4 writer.py:112 &middot; P6 session.py:104</td>
+        <td>These react after the API has already returned a 429. Nothing spaces out calls beforehand.</td></tr>
+      <tr id="now-cache">
+        <td><span class="what">No LLM response cache</span><span class="why"><code>lru_cache</code> only memoises config, prompts and files</span></td>
+        <td class="path">P1, P3, P5, P6, P9, P11</td>
+        <td>Every eval re-run pays for every model call again.</td></tr>
+      <tr id="now-m4">
+        <td><span class="what">The M4 LiteLLM gateway (planned)</span><span class="why">profile <code>gateway</code>, with keys and budgets per project</span></td>
+        <td class="path">ai_specs/s00_project_plan.md:105</td>
+        <td>With more than one worker, LiteLLM needs Redis for shared limits, budgets and caching. This service would be
+        what it uses.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn">
+    <p><b>The s00 gate.</b> The plan of record lists Redis in its backlog: data-qa is the only user today, and a shared
+    instance follows <i>only if a second user appears</i> (<code>.lavish/s00_central-ai-plan.html:352</code>). So this
+    plan ships the service together with two users: data-qa-agent, plus one more that you pick in <a href="#decide">Q3</a>.</p>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="arch">
+  <p class="eyebrow">Shape</p>
+  <h2>Where it sits</h2>
+  <p class="sub">Two containers from one image sit beside the services already on <code>nmp-central</code>. Containers
+  reach them by service name, and code running on the Mac reaches them on 127.0.0.1 only.</p>
+  <figure class="fig">
+    <div class="figscroll">
+    <svg viewBox="0 0 1000 440" role="img" aria-labelledby="arch-title">
+      <title id="arch-title">Consumers on the left connect to valkey-state and valkey-cache inside the nmp-central network</title>
+
+      <g id="n-region"><title>The Docker VM and the nmp-central compose network</title>
+        <rect class="bx soft" x="300" y="20" width="680" height="400" rx="12"/>
+        <text class="s" x="320" y="46">Docker VM · compose network nmp-central</text>
+      </g>
+
+      <g id="n-state"><title>valkey-state: never evicts, keeps an append-only file</title>
+        <rect class="bx acc" x="330" y="70" width="300" height="104" rx="10"/>
+        <text class="t" x="346" y="100">valkey-state</text>
+        <text class="s" x="346" y="124">noeviction · AOF every 1 s · 256 MB</text>
+        <text class="s" x="346" y="144">queues · rate limits · locks</text>
+        <text class="s a" x="346" y="164">127.0.0.1:6379</text>
+      </g>
+      <g id="n-cache"><title>valkey-cache: evicts least recently used keys, nothing on disk</title>
+        <rect class="bx acc" x="330" y="214" width="300" height="104" rx="10"/>
+        <text class="t" x="346" y="244">valkey-cache</text>
+        <text class="s" x="346" y="268">allkeys-lru · no disk · 256 MB</text>
+        <text class="s" x="346" y="288">LLM + API response cache</text>
+        <text class="s a" x="346" y="308">127.0.0.1:6380</text>
+      </g>
+      <g id="n-acl"><title>One ACL user per project, limited to its key prefix</title>
+        <text class="s" x="330" y="352">one ACL user per project; keys under its prefix</text>
+        <text class="s a" x="330" y="372">dataqa:*  convfinqa:*  tau2:*  shared:llm:*</text>
+      </g>
+
+      <g id="n-existing"><title>Services already on the network, unchanged</title>
+        <text class="s" x="670" y="62">already here, unchanged</text>
+        <rect class="bx" x="670" y="74" width="280" height="38" rx="8"/><text class="m" x="686" y="98">postgres · :5432</text>
+        <rect class="bx" x="670" y="120" width="280" height="38" rx="8"/><text class="m" x="686" y="144">mlflow · :5000</text>
+        <rect class="bx" x="670" y="166" width="280" height="38" rx="8"/><text class="m" x="686" y="190">minio · :9000</text>
+        <rect class="bx" x="670" y="212" width="280" height="38" rx="8"/><text class="m" x="686" y="236">dbgate · 127.0.0.1:5050</text>
+      </g>
+      <g id="n-langfuse-redis"><title>Langfuse's own Redis: private, no port, not shared</title>
+        <rect class="bx later" x="670" y="272" width="280" height="52" rx="8"/>
+        <text class="m" x="686" y="294">redis · Langfuse profile</text>
+        <text class="s" x="686" y="314">private: no port, never shared</text>
+      </g>
+      <g id="n-name-note"><title>Why the new services are not called redis</title>
+        <text class="s" x="670" y="352">the new names avoid "redis", which</text>
+        <text class="s" x="670" y="370">Langfuse and data-qa already use</text>
+      </g>
+
+      <g id="n-containers"><title>Containers on nmp-central reach Valkey by service name</title>
+        <rect class="bx" x="20" y="70" width="250" height="104" rx="10"/>
+        <text class="t" x="36" y="100">Containers</text>
+        <text class="s" x="36" y="124">data-qa backend-api,</text>
+        <text class="s" x="36" y="144">agent-worker, M4 gateway</text>
+        <text class="s a" x="36" y="164">valkey-state:6379</text>
+      </g>
+      <g id="n-host"><title>Code running on the Mac reaches Valkey on 127.0.0.1</title>
+        <rect class="bx" x="20" y="214" width="250" height="104" rx="10"/>
+        <text class="t" x="36" y="244">Host-run code</text>
+        <text class="s" x="36" y="268">convfinqa serve, tau2-loop,</text>
+        <text class="s" x="36" y="288">rt serve, eval loops</text>
+        <text class="s a" x="36" y="308">127.0.0.1:6379 / :6380</text>
+      </g>
+      <g id="n-dataqa-redis"><title>data-qa-agent's own Redis, retired in Phase 1</title>
+        <rect class="bx bad" x="20" y="338" width="250" height="80" rx="10"/>
+        <text class="t" x="36" y="364">data-qa's own redis</text>
+        <text class="s" x="36" y="386">today: agent:jobs stream</text>
+        <text class="s r" x="36" y="406">retired in Phase 1</text>
+      </g>
+
+      <g id="e-containers-state"><title>Containers to valkey-state</title>
+        <path class="ar acc" d="M270,122 L320,122"/><polygon class="ah acc" points="330,122 319,116 319,128"/>
+      </g>
+      <g id="e-host-state"><title>Host-run code to valkey-state</title>
+        <path class="ar acc" d="M270,236 C298,236 298,150 320,150"/><polygon class="ah acc" points="330,150 319,144 319,156"/>
+      </g>
+      <g id="e-host-cache"><title>Host-run code to valkey-cache</title>
+        <path class="ar acc" d="M270,270 L320,270"/><polygon class="ah acc" points="330,270 319,264 319,276"/>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Containers use <code>valkey-state:6379</code> and <code>valkey-cache:6379</code>. Code on the Mac uses
+    ports 6379 and 6380 on 127.0.0.1. Validation mode adds 10,000 to both ports, like every other port here.</figcaption>
+  </figure>
+
+  <div class="cards three mt">
+    <div class="card rec" id="where-state">
+      <h3>valkey-state <span class="badge rec">never evicts</span></h3>
+      <p>Runs with noeviction, writes an append-only file (AOF) to disk every second, and is capped at 256 MB. When full,
+      it refuses writes instead of dropping data.</p>
+      <ul>
+        <li>job queues and streams (data-qa)</li>
+        <li>rate-limit counters, including <code>shared:llm:*</code></li>
+        <li>locks with a time limit, and idempotency keys</li>
+        <li>sessions for demo apps</li>
+        <li>scratch state for eval runs</li>
+      </ul>
+    </div>
+    <div class="card" id="where-cache">
+      <h3>valkey-cache <span class="badge">may forget</span></h3>
+      <p>Runs with allkeys-lru, keeps nothing on disk, and is capped at 256 MB. When full, it drops the least recently used
+      key, and a restart empties it.</p>
+      <ul>
+        <li>exact-match LLM responses</li>
+        <li>slow external API responses during development</li>
+        <li>the M4 gateway's cache</li>
+        <li>later: a semantic cache</li>
+      </ul>
+    </div>
+    <div class="card" id="where-postgres">
+      <h3>Stays in Postgres or MLflow <span class="badge">not Valkey</span></h3>
+      <p>Valkey could hold these, but here they belong elsewhere.</p>
+      <ul>
+        <li>RAG vectors: pgvector</li>
+        <li>LangGraph checkpoints: <code>langgraph-checkpoint-postgres</code></li>
+        <li>locks that must be correct: advisory locks</li>
+        <li>eval results and leaderboards: MLflow</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="uses">
+  <p class="eyebrow">Use cases</p>
+  <h2>What it's for, beyond rate limiting and caching</h2>
+  <p class="sub">Of the 13 uses below, Valkey is the right tool for <b>7</b>. For <b>4</b>, the Postgres 16 + pgvector or
+  MLflow the platform already runs does the job. <b>1</b> is split between the two, and <b>1</b> can wait. The "who here"
+  column only names code that exists today.</p>
+  <div class="tablewrap"><table class="wide">
+    <thead><tr><th>Use case</th><th>How it works</th><th>Libraries (Python · TS)</th><th>Who here would use it</th><th class="nw">Verdict</th></tr></thead>
+    <tbody>
+      <tr id="u-ratelimit">
+        <td><span class="what">Rate limiting across processes and projects</span></td>
+        <td>One counter per time window: INCR, then EXPIRE NX. Sliding windows use a sorted set.</td>
+        <td>redis-py, <code>limits</code> / slowapi · rate-limiter-flexible</td>
+        <td>The ConvFinQA (P1) and data-qa (P5) limiters, which count per process. Any projects sharing one API key also share its limit.</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">state</span></td></tr>
+      <tr id="u-llmcache">
+        <td><span class="what">LLM response cache (exact match)</span></td>
+        <td>The key is a hash of model + messages + parameters, and the value is the response, kept for days.</td>
+        <td>LiteLLM's Redis cache, langchain-redis <code>RedisCache</code>, or 15 lines of redis-py</td>
+        <td>Eval re-runs: tau2-loop (P3, already on LiteLLM), dabstep-loop (P2), DataAgentBench (P6), vidore-v3-loop (P8)</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">cache</span></td></tr>
+      <tr id="u-gateway">
+        <td><span class="what">Shared state for the M4 gateway</span></td>
+        <td>LiteLLM keeps each key's requests-per-minute and tokens-per-minute limits, its budgets, router cooldowns and cache
+        in Redis. Without Redis, each worker counts on its own.</td>
+        <td>LiteLLM proxy</td>
+        <td>The planned gateway (s00 M4)</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">state + cache</span></td></tr>
+      <tr id="u-queues">
+        <td><span class="what">Job queues and worker pools</span></td>
+        <td>Streams with consumer groups (ack, pending, redelivery), or plain lists.</td>
+        <td>redis-py (data-qa today), Celery, RQ, Dramatiq, Taskiq · BullMQ</td>
+        <td>data-qa's <code>agent:jobs</code> and dead-letter queue, and any eval loop that wants N workers</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">state</span></td></tr>
+      <tr id="u-progress">
+        <td><span class="what">Live progress to a browser</span></td>
+        <td>The worker writes events to a per-job stream or channel, and the API relays them as server-sent events.</td>
+        <td><code>redis.asyncio</code></td>
+        <td>data-qa's per-job event streams already do this. Postgres LISTEN/NOTIFY covers small, single-process cases.</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">state</span></td></tr>
+      <tr id="u-sessions">
+        <td><span class="what">Sessions for demo apps</span></td>
+        <td>One hash per session, with an expiry.</td>
+        <td>starsessions · connect-redis</td>
+        <td>App Runner demos, if one ever runs more than one instance. Postgres is fine too.</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">state</span></td></tr>
+      <tr id="u-scratch">
+        <td><span class="what">Scratch state for eval runs</span></td>
+        <td>Per-run hashes and counters that delete themselves when they expire.</td>
+        <td>redis-py</td>
+        <td>Loops that track progress across several workers. Postgres has no built-in expiry.</td>
+        <td><span class="badge rec">Valkey</span><span class="tag">state</span></td></tr>
+      <tr id="u-idempotency">
+        <td><span class="what">Idempotency keys, webhook dedupe</span></td>
+        <td><code>SET key NX EX 3600</code>: the first caller wins and repeats are dropped.</td>
+        <td>redis-py</td>
+        <td>Demo submit buttons and retried jobs. Use Valkey for a short window, and a Postgres unique constraint when it must be permanent.</td>
+        <td><span class="badge">Both</span></td></tr>
+      <tr id="u-semantic">
+        <td><span class="what">Semantic cache</span></td>
+        <td>Embed the prompt, and return a cached answer when a new prompt is nearly the same.</td>
+        <td>LiteLLM <code>valkey-semantic</code>. RedisVL needs Redis 8.</td>
+        <td>Nothing yet. Do exact-match caching first.</td>
+        <td><span class="badge info">Later</span><span class="tag">cache</span></td></tr>
+      <tr id="u-locks">
+        <td><span class="what">Locks that must be correct</span></td>
+        <td>SET NX PX, released by compare-and-delete. Redis's own docs say to add fencing tokens.</td>
+        <td>Redlock libraries</td>
+        <td>Nothing today</td>
+        <td><span class="badge">Postgres</span><span class="tag">advisory locks</span></td></tr>
+      <tr id="u-langgraph">
+        <td><span class="what">LangGraph checkpoints, agent memory</span></td>
+        <td><code>langgraph-checkpoint-redis</code> needs Redis 8's built-in JSON and search.</td>
+        <td><code>langgraph-checkpoint-postgres</code></td>
+        <td>transcript-rag-agent (P4) uses LangGraph but has no checkpointer yet</td>
+        <td><span class="badge">Postgres</span></td></tr>
+      <tr id="u-vectors">
+        <td><span class="what">RAG vector search</span></td>
+        <td>The Redis Query Engine, or valkey-search.</td>
+        <td>RedisVL</td>
+        <td>P4 and P8. pgvector already stores the vectors next to the data, and the corpora are small.</td>
+        <td><span class="badge">Postgres</span><span class="tag">pgvector</span></td></tr>
+      <tr id="u-misc">
+        <td><span class="what">Leaderboards, unique counts, Bloom-filter dedupe, feature flags</span></td>
+        <td>Sorted sets, HyperLogLog, <code>BF.ADD</code></td>
+        <td>n/a</td>
+        <td>Eval scores, which MLflow already holds. A unique index or <code>count(distinct)</code> is fine at this scale.</td>
+        <td><span class="badge">Postgres / MLflow</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="engine">
+  <p class="eyebrow">Choices</p>
+  <h2>Valkey or Redis 8, how many containers, and how to keep projects apart</h2>
+  <p class="sub">Both engines speak the same protocol, so the choice turns on licence, AWS price and the bundled add-ons.
+  None of the add-ons is needed today.</p>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th></th><th class="rec">Valkey 9.2 &middot; recommended</th><th>Redis 8.12</th></tr></thead>
+    <tbody>
+      <tr id="e-licence"><td class="k">licence</td><td class="rec">BSD-3. A Linux Foundation project backed by AWS, Google, Oracle and Alibaba</td><td>Since 8.0, your pick of RSALv2, SSPLv1 or AGPLv3</td></tr>
+      <tr id="e-image"><td class="k">image to pin</td><td class="rec"><code>valkey/valkey:9.2-alpine</code> (9.2.1, 2026-11-25)</td><td><code>redis:8.12-alpine</code> (8.12.0, 2026-11-22)</td></tr>
+      <tr id="e-clients"><td class="k">clients</td><td class="rec">redis-py, ioredis and node-redis work unchanged. GLIDE is Valkey's own client</td><td>Native</td></tr>
+      <tr id="e-streams"><td class="k">streams for data-qa</td><td class="rec">Yes</td><td>Yes</td></tr>
+      <tr id="e-modules"><td class="k">search, JSON, Bloom</td><td class="rec">In the <code>valkey/valkey-bundle</code> image; search needs 9.1 or later</td><td>Built in</td></tr>
+      <tr id="e-ailibs"><td class="k">RedisVL, langgraph-checkpoint-redis</td><td class="rec">Not officially supported</td><td>Supported</td></tr>
+      <tr id="e-ratelimit"><td class="k">rate-limit commands</td><td class="rec">INCR + EXPIRE NX in a pipeline</td><td>The same, plus <code>INCREX</code> (8.8)</td></tr>
+      <tr id="e-snapshot"><td class="k">snapshots</td><td class="rec">9.2 takes snapshots without forking, so memory doesn't spike</td><td>Forks the process, so a rewrite can briefly double memory</td></tr>
+      <tr id="e-serverless"><td class="k">AWS Serverless floor, Sydney</td><td class="rec"><b>US$7.37/mo</b> (100 MB billed)</td><td><b>US$109.50/mo</b> (1 GB billed)</td></tr>
+      <tr id="e-public"><td class="k">AWS public endpoint</td><td class="rec">Serverless Valkey 9.0+, IAM auth + TLS 1.3, since 2026-09. No VPC connector or NAT needed</td><td>Not found for Redis OSS</td></tr>
+      <tr id="e-node"><td class="k">smallest node, Sydney</td><td class="rec">cache.t4g.micro US$14.02/mo</td><td>US$17.52/mo</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">
+    <p><b>Use Valkey.</b> Nothing here needs Redis 8's built-in add-ons, because vectors and LangGraph checkpoints belong in
+    Postgres. Valkey's managed floor is about a fifteenth of Redis's, and only Valkey was found to have a public endpoint
+    that avoids a NAT gateway. If you later want RedisVL or <code>langgraph-checkpoint-redis</code>, change the image to
+    <code>redis:8.12-alpine</code> and the server binary to <code>redis-server</code>. The clients and the ACL file stay
+    the same. Don't count on <code>valkey-state</code>'s data files carrying over, but they only hold queues and counters.</p>
+  </div>
+
+  <h3 class="mt">One container or two</h3>
+  <div class="cards opts">
+    <div class="card opt rec" id="lay-two">
+      <h3>A &middot; Two containers <span class="badge rec">recommended</span></h3>
+      <p><code>valkey-state</code> runs noeviction with an AOF; <code>valkey-cache</code> runs allkeys-lru with nothing on disk.</p>
+      <ul class="pro">
+        <li>A full cache can never block a queue write.</li>
+        <li>Flushing the cache never loses a job.</li>
+        <li>Each gets the persistence it needs. This is what Redis's eviction docs advise, and BullMQ requires noeviction.</li>
+      </ul>
+      <ul class="con"><li>A project that uses both needs two URLs.</li><li>One more container, about 3 MB when idle.</li></ul>
+    </div>
+    <div class="card opt" id="lay-one">
+      <h3>B &middot; One container, volatile-lru</h3>
+      <p>Only keys with an expiry can be evicted.</p>
+      <ul class="pro"><li>One URL and one container.</li></ul>
+      <ul class="con">
+        <li>A cache write without an expiry stays forever.</li>
+        <li>Once memory fills with keys that have no expiry, every write fails.</li>
+        <li>Cache and queue have to share one persistence setting.</li>
+      </ul>
+    </div>
+    <div class="card opt no" id="lay-each">
+      <h3>C &middot; One per project <span class="badge bad">no</span></h3>
+      <p>What data-qa does today.</p>
+      <ul class="con">
+        <li>Exactly what the platform's rule zero forbids: N copies to patch, secure and back up.</li>
+        <li>Two projects that share an API key can't share a limit.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="mt">Keeping projects apart</h3>
+  <dl class="kv">
+    <dt>recommended</dt>
+    <dd><b>One ACL user per project, limited to its key prefix.</b> The user <code>dataqa</code> can only touch
+    <code>dataqa:*</code> keys and channels. FLUSHALL, FLUSHDB, SWAPDB and admin commands are removed, because key
+    patterns alone don't block whole-database commands. This works the same way on any Redis-compatible host, managed
+    ones included.</dd>
+    <dt>fallback</dt>
+    <dd><b>Numbered databases (0–15).</b> These give no access control by themselves, since any client can SELECT
+    another number, and managed cluster-mode services have often allowed only database 0. Keep them for a library that
+    can't be given a key prefix.</dd>
+  </dl>
+</section>
+
+<!-- ======================================================================= -->
+<section id="setup">
+  <p class="eyebrow">Walkthrough</p>
+  <h2>How to set it up, step by step</h2>
+  <p class="sub">Phase 0 is the service itself, on this branch. Phases 1 and 2 add its first two users, which is what the
+  s00 gate asks for. Phase 3 waits until something needs it. The code below is the proposed shape, not yet run.</p>
+
+  <div class="phase"><span class="badge rec">Phase 0</span><h3>The service, on this branch</h3></div>
+  <div class="steps">
+    <div class="step" id="st-names"><b>Names, ports and the image pin</b>
+      <p><code>valkey-state</code> goes on 127.0.0.1:6379 and <code>valkey-cache</code> on 127.0.0.1:6380. Validation
+      mode uses 16379 and 16380, following the Makefile's +10,000 rule. The image is <code>valkey/valkey:9.2-alpine</code>.
+      Never call either container <code>redis</code>. First check that nothing on the Mac already listens on 6379:
+      <code>lsof -nP -iTCP:6379 -sTCP:LISTEN</code>.</p>
+      <span class="tag">.env.example &middot; Makefile, both port branches</span></div>
+    <div class="step" id="st-compose"><b>Add the two services to compose</b>
+      <p>Mirror the Postgres block: a pinned image, a healthcheck and <code>restart: unless-stopped</code>. The port is
+      published on 127.0.0.1 only, like DbGate and Langfuse. The official image ships with protected mode <i>off</i>, so a
+      port published without a password would be open.</p>
+      <span class="tag">docker-compose.yml</span></div>
+  </div>
+  <p class="codehead"><b>docker-compose.yml</b> &middot; two new services and one volume (<code>valkeydata</code>, added to the <code>volumes:</code> list)</p>
+  <div class="code" data-src="src-compose" id="code-compose"></div>
+<script type="text/plain" id="src-compose" data-name="docker-compose.yml">
+  # D40-D42 (proposed): the shared key-value service, as two containers from one
+  # image. valkey-state never evicts and keeps an AOF (queues, rate limits, locks);
+  # valkey-cache may forget anything. Named valkey-*, never `redis`: Langfuse's
+  # redis and data-qa's redis already answer to that name on nmp-central.
+  valkey-state:
+    image: valkey/valkey:9.2-alpine
+    command: >
+      valkey-server
+      --aclfile /etc/valkey/users.acl
+      --maxmemory ${VALKEY_STATE_MAXMEMORY:-256mb}
+      --maxmemory-policy noeviction
+      --appendonly yes
+      --appendfsync everysec
+    ports:
+      - "127.0.0.1:${VALKEY_STATE_PORT:-6379}:6379"
+    volumes:
+      - valkeydata:/data
+      # rendered by `make kv-init` from the registry; gitignored, 0600
+      - ./services/valkey/users.acl:/etc/valkey/users.acl:ro
+    healthcheck:
+      # the `default` user may run PING and nothing else (see users.acl)
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  valkey-cache:
+    image: valkey/valkey:9.2-alpine
+    command: >
+      valkey-server
+      --aclfile /etc/valkey/users.acl
+      --maxmemory ${VALKEY_CACHE_MAXMEMORY:-256mb}
+      --maxmemory-policy allkeys-lru
+      --save ""
+      --appendonly no
+    ports:
+      - "127.0.0.1:${VALKEY_CACHE_PORT:-6380}:6379"
+    volumes:
+      - ./services/valkey/users.acl:/etc/valkey/users.acl:ro
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+</script>
+
+  <div class="steps">
+    <div class="step" id="st-registry"><b>Declare it in the registry</b>
+      <p>The registry gets a pair of platform URLs per container, like <code>postgres_uri</code> and
+      <code>postgres_uri_compose</code>, plus a <code>kv:</code> block on each project that uses it. The block names its
+      user (which is also its key prefix), the containers it uses, and the environment variable it already reads.</p>
+      <span class="tag">registry/projects.yaml</span></div>
+  </div>
+  <p class="codehead"><b>registry/projects.yaml</b> &middot; new keys only</p>
+  <div class="code" data-src="src-registry" id="code-registry"></div>
+<script type="text/plain" id="src-registry" data-name="registry/projects.yaml">
+platform:
+  # ...existing keys...
+  # D40 (proposed): the shared key-value service. Host URIs for code on the Mac,
+  # _compose for containers on nmp-central. Passwords live in .kv-urls.env only.
+  kv_state_uri: redis://127.0.0.1:6379
+  kv_state_uri_compose: redis://valkey-state:6379
+  kv_cache_uri: redis://127.0.0.1:6380
+  kv_cache_uri_compose: redis://valkey-cache:6379
+
+projects:
+  - id: P5
+    name: data-qa-agent
+    # ...existing keys...
+    kv:
+      user: dataqa                 # ACL user, and the key prefix dataqa:
+      uses: [state]                # agent:jobs stream -> dataqa:agent:jobs
+      env: {state: REDIS_URL}      # the variable it already reads
+
+  - id: P3
+    name: tau2-loop
+    # ...existing keys...
+    kv:
+      user: tau2
+      uses: [cache]                # LLM response cache for eval re-runs
+      env: {cache: KV_CACHE_URL}
+</script>
+
+  <div class="steps">
+    <div class="step" id="st-init"><b><code>make kv-init</code> renders the logins</b>
+      <p><code>scripts/kv_init.py</code> reads the registry and writes two files, both gitignored with mode 0600. The
+      first is <code>services/valkey/users.acl</code>: one user per project, with the password stored as a SHA-256 hash.
+      The second is <code>.kv-urls.env</code>: one block per project with its full URL, to paste into the project's
+      <code>.env</code> just like <code>.db-urls.env</code>. The script keeps existing passwords, and sends
+      <code>ACL LOAD</code> to both containers if they are running. <code>make up</code> depends on it, because Docker turns
+      a missing bind-mounted file into an empty directory and Valkey would then fail to start.</p>
+      <span class="tag">scripts/kv_init.py &middot; Makefile &middot; .gitignore</span></div>
+  </div>
+  <p class="codehead"><b>services/valkey/users.acl</b> &middot; generated; <code>#&lt;sha256&gt;</code> stands for the stored hash</p>
+  <div class="code" data-src="src-acl" id="code-acl"></div>
+<script type="text/plain" id="src-acl" data-name="services/valkey/users.acl">
+user default on nopass -@all +ping
+user nmp on #<sha256> ~* &* +@all
+user dataqa on #<sha256> ~dataqa:* &dataqa:* +@all -@admin -flushall -flushdb -swapdb
+user convfinqa on #<sha256> ~convfinqa:* ~shared:llm:* &convfinqa:* +@all -@admin -flushall -flushdb -swapdb
+user tau2 on #<sha256> ~tau2:* &tau2:* +@all -@admin -flushall -flushdb -swapdb
+</script>
+  <p class="codehead"><b>Makefile</b> &middot; new targets; also add them to <code>.PHONY</code>, and <code>kv-check</code> to <code>check</code></p>
+  <div class="code" data-src="src-make" id="code-make"></div>
+<script type="text/plain" id="src-make" data-name="Makefile">
+# ---- valkey: shared key-value (D40-D43, proposed) ---------------------------
+# Two containers from one image: valkey-state never evicts and keeps an AOF;
+# valkey-cache may forget anything. Users and key prefixes come from the registry.
+
+up: kv-init   # the ACL file must exist before compose bind-mounts it
+
+kv-init: ## render services/valkey/users.acl + .kv-urls.env from the registry; keeps existing passwords
+	@uv run scripts/kv_init.py
+
+kv-cli: ## valkey-cli as the admin user; INST=cache for the cache container
+	$(COMPOSE) exec valkey-$(or $(INST),state) valkey-cli --user nmp --askpass
+
+kv-check: ## every project user: PING, write inside its prefix, NOPERM outside it and on FLUSHALL
+	@uv run scripts/check_kv.py
+</script>
+
+  <div class="steps">
+    <div class="step" id="st-check"><b>Health in <code>make status</code>, proof in <code>make check</code></b>
+      <p><code>make status</code> gets one line per container showing PING, memory used and evicted keys, in the same
+      style as the Langfuse line. <code>make kv-check</code> connects as every project user and proves three things: PING
+      works, a write inside the user's prefix works, and both a write outside the prefix and FLUSHALL fail with NOPERM. It
+      costs nothing to run, so it joins <code>make check</code> alongside the other smoke tests.</p>
+      <span class="tag">scripts/check_kv.py &middot; Makefile status and check</span></div>
+    <div class="step" id="st-contract"><b>Write the contract</b>
+      <p><code>PLATFORM.md</code> gets a Valkey table covering URLs, the one environment variable per container, and the
+      rules. The rules are: never add a <code>redis</code> service to a project, never name a service <code>redis</code> on
+      <code>nmp-central</code>, and keep caches safe to lose. <code>AGENTS.md</code> gets decisions D40–D43, there is a new
+      runbook at <code>docs/runbooks/valkey.md</code>, and <code>.gitignore</code> gets the two generated files.</p>
+      <span class="tag">PLATFORM.md &middot; AGENTS.md &middot; docs/runbooks/valkey.md &middot; .gitignore</span></div>
+  </div>
+
+  <div class="phase"><span class="badge rec">Phase 1</span><h3>First user: data-qa-agent (P5)</h3></div>
+  <div class="steps">
+    <div class="step" id="st-dataqa"><b>Move its queue onto valkey-state</b>
+      <p>Rename its streams under its prefix: <code>agent:jobs</code> becomes <code>dataqa:agent:jobs</code> and
+      <code>agent:dlq</code> becomes <code>dataqa:agent:dlq</code> (in <code>queue.py:23,25</code> and
+      <code>queue_client.py:29,30</code>), and the same goes for the per-job stream key in <code>publish_frame</code>.
+      Point <code>REDIS_URL</code> at valkey-state with its login, delete its own <code>redis</code> service, and run its
+      worker smoke test. One behaviour changes: the s40 design kept the queue in memory on purpose, but on valkey-state
+      queued jobs survive a restart. Record that in data-qa's spec.</p>
+      <span class="tag">data-qa-agent repo, its own PR</span></div>
+  </div>
+
+  <div class="phase"><span class="badge rec">Phase 2</span><h3>The second user, which meets the s00 gate. Pick one in Q3</h3></div>
+  <div class="steps">
+    <div class="step" id="st-cache"><b>LLM response cache in tau2-loop (P3)</b>
+      <p>tau2-loop already calls models through LiteLLM, whose built-in Redis cache takes a host, a password and a
+      namespace. Point it at valkey-cache with the namespace <code>tau2</code>, or use the redis-py version below. Turn the
+      cache on for development re-runs only. Scored runs that are kept as results bypass it, so a cached answer never
+      becomes a result. After a week, compare <code>keyspace_hits</code> with <code>keyspace_misses</code> in
+      <code>INFO</code>.</p>
+      <span class="tag">tau2-loop repo</span></div>
+  </div>
+  <p class="codehead"><b>Sketch: exact-match LLM cache</b> &middot; redis-py, works the same on Valkey</p>
+  <div class="code" data-src="src-cache" id="code-cache"></div>
+<script type="text/plain" id="src-cache" data-name="llm_cache.py">
+# Exact-match LLM response cache on valkey-cache. Safe to lose: a miss just calls
+# the model again. Not for scored runs of record; those bypass it and go to MLflow.
+import hashlib
+import json
+import os
+
+import redis
+
+cache = redis.Redis.from_url(os.environ["KV_CACHE_URL"])  # redis://tau2:…@127.0.0.1:6380/0
+
+
+def cached(call, project: str, ttl_s: int = 7 * 86400, **req) -> dict:
+    """`call(**req)` must return a JSON-able dict, e.g. a response's model_dump()."""
+    digest = hashlib.sha256(json.dumps(req, sort_keys=True).encode()).hexdigest()
+    key = f"{project}:llm:{digest}"
+    if (hit := cache.get(key)) is not None:
+        return json.loads(hit)
+    out = call(**req)
+    cache.set(key, json.dumps(out), ex=ttl_s)
+    return out
+</script>
+  <div class="steps">
+    <div class="step" id="st-limiter"><b>Shared LLM rate limiter in ConvFinQA (P1)</b>
+      <p>Swap the in-process counter behind <code>serving/limits.py</code> for the Valkey one below. Every project granted
+      the <code>shared:llm:</code> prefix can see those keys, so two projects on one API key draw from one budget. If
+      Valkey is down, fall back to the in-process limiter and log it once.</p>
+      <span class="tag">ConvFinQA-agent repo</span></div>
+  </div>
+  <p class="codehead"><b>Sketch: fixed-window limiter</b> &middot; one round trip per call</p>
+  <div class="code" data-src="src-limit" id="code-limit"></div>
+<script type="text/plain" id="src-limit" data-name="limits.py">
+# Shared across every worker, and every project granted shared:llm:* in users.acl.
+import os
+import time
+
+import redis
+
+kv = redis.Redis.from_url(os.environ["KV_STATE_URL"])  # redis://convfinqa:…@127.0.0.1:6379/0
+
+
+def allow(bucket: str, limit: int, window_s: int = 60) -> bool:
+    """At most `limit` hits per bucket per window, e.g. allow("anthropic:rpm", 50)."""
+    key = f"shared:llm:{bucket}:{int(time.time()) // window_s}"
+    with kv.pipeline() as p:
+        hits, _ = p.incr(key).expire(key, window_s, nx=True).execute()
+    return hits <= limit  # False: wait, or answer 429 with Retry-After
+</script>
+
+  <div class="phase"><span class="badge">Phase 3</span><h3>Later, only when something needs it</h3></div>
+  <div class="steps">
+    <div class="step" id="st-m4"><b>The M4 LiteLLM gateway</b>
+      <p>When the gateway lands, it gets its own ACL user, <code>litellm</code>, on both containers: limits and budgets go
+      on valkey-state and its cache on valkey-cache. First check which keys it writes. If it can't prefix all of them, give
+      it its own numbered database instead.</p>
+      <span class="tag">profile gateway</span></div>
+    <div class="step" id="st-aws"><b>AWS</b>
+      <p>When the M2 box exists (a t4g.small with 2 GB), run the same two services on it with <code>maxmemory 64mb</code>
+      each, at no extra cost. Only if an App Runner demo needs shared state, use ElastiCache Serverless Valkey through its
+      public endpoint (about US$7.37 a month) or Upstash's free tier. Never use a VPC connector with a NAT gateway for
+      this.</p>
+      <span class="tag">ai_specs/s00 M2</span></div>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="cost">
+  <p class="eyebrow">Cost</p>
+  <h2>What it costs</h2>
+  <p class="sub">Running it locally is free. The cheapest real cloud option is US$7.37 a month. The costs to watch for
+  are the NAT gateway and choosing Redis OSS on AWS rather than Valkey. Prices are for Sydney (ap-southeast-2) per month
+  of 730 hours, from the AWS price list published 2026-11-25. Australian dollars are at ×1.51, the rate the s00 plan
+  used.</p>
+  <div class="tablewrap"><table class="wide">
+    <thead><tr><th>Option</th><th>What you get</th><th class="nw">US$/month</th><th class="nw">≈ A$/month</th><th>When it fits</th></tr></thead>
+    <tbody>
+      <tr id="c-local"><td class="rec"><span class="what">Local Docker (this plan)</span></td><td class="rec">Two Valkey containers on the Mac, capped at 256 MB each</td><td class="n rec">0</td><td class="n rec">0</td><td class="rec"><span class="badge rec">now</span></td></tr>
+      <tr id="c-m2"><td><span class="what">The same compose on the M2 EC2 box</span></td><td>t4g.small, 2 GB, already in the M2 budget at US$15.48/mo on demand</td><td class="n">0 extra</td><td class="n">0 extra</td><td>Once M2 exists. Cap each container at 64 MB</td></tr>
+      <tr id="c-serverless-valkey"><td><span class="what">ElastiCache Serverless, Valkey</span></td><td>100 MB minimum billed at US$0.101 per GB-hour, plus US$0.0027 per million requests, which is negligible here. Public endpoint available</td><td class="n">7.37</td><td class="n">11.13</td><td>A cloud demo that needs shared state, with no NAT</td></tr>
+      <tr id="c-node"><td><span class="what">ElastiCache node, cache.t4g.micro Valkey</span></td><td>0.5 GiB, reachable only inside the VPC</td><td class="n">14.02 · 9.34 reserved</td><td class="n">21.17 · 14.10</td><td>Only alongside other VPC workloads</td></tr>
+      <tr id="c-upstash"><td><span class="what">Upstash Redis</span></td><td>Free tier: 256 MB, 500K commands a month, Sydney region. After that, US$0.20 per 100K commands</td><td class="n">0, then pay per use</td><td class="n">0</td><td>A lightly used demo, reached over TLS from anywhere</td></tr>
+      <tr id="c-rediscloud"><td><span class="what">Redis Cloud</span></td><td>Free tier: 30 MB. Essentials: about US$5 for 250 MB</td><td class="n">0 · ~5</td><td class="n">0 · ~7.55</td><td>If you want Redis 8's add-ons, managed</td></tr>
+      <tr id="c-serverless-redis"><td><span class="what">ElastiCache Serverless, Redis OSS</span></td><td>1 GB minimum billed, at US$0.150 per GB-hour</td><td class="n">109.50</td><td class="n">165.35</td><td><span class="badge bad">no</span> Valkey does the same job for less</td></tr>
+      <tr id="c-memorydb"><td><span class="what">MemoryDB, Valkey db.t4g.small</span></td><td>Durable, across availability zones</td><td class="n">36.28</td><td class="n">54.78</td><td><span class="badge bad">no</span> Overkill</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout red">
+    <p><b>An App Runner demo plus a VPC-only cache means paying for a NAT gateway.</b> A VPC connector sends all of the
+    service's outbound traffic through the VPC, its LLM API calls included. In Sydney a NAT gateway costs US$0.059 an hour
+    (US$43.07 a month) plus US$0.059 per GB, several times the price of the cache. Pausing a demo does not pause its
+    cache's bill, and App Runner no longer accepts new customers, though existing accounts keep it. If a demo ever needs
+    shared state, use Serverless Valkey's public endpoint or Upstash.</p>
+  </div>
+  <div class="callout">
+    <p><b>Memory on the Mac.</b> The Docker VM has 7.7 GiB, with about 3.1 GiB in use (<code>docker-compose.yml:165</code>).
+    Both caps together come to 0.5 GiB, and idle use is a few MB. Langfuse still needs the VM to be raised (D34)
+    regardless.</p>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="risks">
+  <p class="eyebrow">Risks</p>
+  <h2>What can go wrong, and what the plan does about it</h2>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th>Risk</th><th>Why it bites</th><th>What the plan does</th></tr></thead>
+    <tbody>
+      <tr id="r-name"><td><span class="what">The name <code>redis</code> resolves to two hosts</span></td><td>Langfuse's Redis and data-qa's Redis both use it, and data-qa's services join <code>nmp-central</code></td><td>The new services are named <code>valkey-state</code> and <code>valkey-cache</code>, with no <code>redis</code> alias. PLATFORM.md says so</td></tr>
+      <tr id="r-open"><td><span class="what">An open port</span></td><td>The official image ships with protected mode off, so a published port without a password is open to anyone who can reach it</td><td>Bind to 127.0.0.1 only. The default user may only PING. Every project gets its own password</td></tr>
+      <tr id="r-patch"><td><span class="what">Security patches</span></td><td>Redis 8 shipped several remote-code-execution fixes in 2026</td><td>Pin the minor version, update on patch releases, and keep it reachable from this host only</td></tr>
+      <tr id="r-prefix"><td><span class="what">A library can't take a key prefix</span></td><td>It writes keys outside its user's pattern and gets NOPERM</td><td>Check each library's prefix option before adopting it (LiteLLM: <code>namespace</code>). If it has none, it gets its own numbered database</td></tr>
+      <tr id="r-acl"><td><span class="what">First <code>make up</code> fails</span></td><td>Docker turns the missing <code>users.acl</code> into a directory</td><td><code>up</code> depends on <code>kv-init</code></td></tr>
+      <tr id="r-evalcache"><td><span class="what">Caching changes eval results</span></td><td>With temperature above 0, a cache freezes one sample</td><td>The cache is for development re-runs only. Scored runs bypass it, and MLflow holds the results</td></tr>
+      <tr id="r-down"><td><span class="what">Valkey is down</span></td><td>Rate limits and queues stop</td><td>Limiters fall back to the in-process counter. <code>make status</code> shows it, and <code>restart: unless-stopped</code> brings it back</td></tr>
+      <tr id="r-dataqa"><td><span class="what">data-qa's documented trade changes</span></td><td>s40 chose an in-memory queue on purpose</td><td>Queued jobs now survive restarts. Record it in data-qa's spec in the same PR</td></tr>
+      <tr id="r-gate"><td><span class="what">A service with one user</span></td><td>The s00 gate exists to stop exactly that</td><td>Phase 0 doesn't merge without Phase 1 and one Phase 2 user</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="decide">
+  <p class="eyebrow">Your decisions</p>
+  <h2>Four choices before Phase 0 starts</h2>
+  <p class="sub">The recommended answer is already selected in each form. Queue the ones you want to send, then press
+  Send to Agent.</p>
+  <div class="qgrid">
+    <form class="q" data-lavish-question="Q1 engine" onsubmit="event.preventDefault();
+      const c=new FormData(this).get('engine'); if(c){ window.lavish?.queuePrompt('Redis spike plan (s08), Q1 engine: '+c,{tag:'choice',text:'Q1: '+c,element:this,data:{question:'Q1',answer:c}}); this.querySelector('.queued').textContent='queued'; }">
+      <h3>Q1 &middot; Engine <span class="badge">see Choices</span></h3>
+      <fieldset>
+        <label><input type="radio" name="engine" value="Valkey 9.2" checked><span><b>Valkey 9.2</b><span class="d">BSD; US$7.37/mo managed floor; public endpoint on AWS</span></span></label>
+        <label><input type="radio" name="engine" value="Redis 8.12"><span>Redis 8.12<span class="d">search and JSON built in; RedisVL and langgraph-checkpoint-redis work</span></span></label>
+      </fieldset>
+      <div class="row"><button type="submit">Queue answer</button><span class="queued" aria-live="polite"></span></div>
+    </form>
+
+    <form class="q" data-lavish-question="Q2 layout" onsubmit="event.preventDefault();
+      const c=new FormData(this).get('layout'); if(c){ window.lavish?.queuePrompt('Redis spike plan (s08), Q2 layout: '+c,{tag:'choice',text:'Q2: '+c,element:this,data:{question:'Q2',answer:c}}); this.querySelector('.queued').textContent='queued'; }">
+      <h3>Q2 &middot; One container or two</h3>
+      <fieldset>
+        <label><input type="radio" name="layout" value="two containers: valkey-state (noeviction, AOF) and valkey-cache (allkeys-lru, no disk)" checked><span><b>Two: state + cache</b><span class="d">a full cache never blocks a queue</span></span></label>
+        <label><input type="radio" name="layout" value="one container with volatile-lru"><span>One, volatile-lru<span class="d">one URL; every cache key must have an expiry</span></span></label>
+      </fieldset>
+      <div class="row"><button type="submit">Queue answer</button><span class="queued" aria-live="polite"></span></div>
+    </form>
+
+    <form class="q" data-lavish-question="Q3 second user" onsubmit="event.preventDefault();
+      const c=new FormData(this).get('second'); const n=this.querySelector('textarea').value.trim();
+      if(c){ window.lavish?.queuePrompt('Redis spike plan (s08), Q3 second user (the s00 gate): '+c+(n?(' — note: '+n):''),{tag:'choice',text:'Q3: '+c,element:this,data:{question:'Q3',answer:c,note:n}}); this.querySelector('.queued').textContent='queued'; }">
+      <h3>Q3 &middot; The second user <span class="badge">s00 gate</span></h3>
+      <p class="hint">data-qa-agent is the first. Which one ships with it?</p>
+      <fieldset>
+        <label><input type="radio" name="second" value="LLM response cache in tau2-loop" checked><span><b>LLM cache in tau2-loop</b><span class="d">measurable: hit rate, and dollars saved on re-runs</span></span></label>
+        <label><input type="radio" name="second" value="shared LLM rate limiter in ConvFinQA"><span>Shared rate limiter in ConvFinQA<span class="d">pays off once there is more than one worker or project</span></span></label>
+        <label><input type="radio" name="second" value="both the tau2-loop cache and the ConvFinQA limiter"><span>Both</span></label>
+        <label><input type="radio" name="second" value="neither yet: park the service until the M4 gateway"><span>Park until the M4 gateway<span class="d">data-qa keeps its own Redis until then</span></span></label>
+      </fieldset>
+      <textarea rows="2" name="second-note" placeholder="anything to change about the choice (optional)"></textarea>
+      <div class="row"><button type="submit">Queue answer</button><span class="queued" aria-live="polite"></span></div>
+    </form>
+
+    <form class="q" data-lavish-question="Q4 aws" onsubmit="event.preventDefault();
+      const c=new FormData(this).get('aws'); if(c){ window.lavish?.queuePrompt('Redis spike plan (s08), Q4 AWS: '+c,{tag:'choice',text:'Q4: '+c,element:this,data:{question:'Q4',answer:c}}); this.querySelector('.queued').textContent='queued'; }">
+      <h3>Q4 &middot; AWS</h3>
+      <p class="hint">The App Runner demos are paused, and none needs shared state today.</p>
+      <fieldset>
+        <label><input type="radio" name="aws" value="nothing until M2; then the same compose on the M2 box" checked><span><b>Nothing until M2</b><span class="d">then the same two containers on the box, at US$0 extra</span></span></label>
+        <label><input type="radio" name="aws" value="ElastiCache Serverless Valkey now, public endpoint, for the demos"><span>ElastiCache Serverless Valkey now<span class="d">about US$7.37/mo, IAM auth + TLS</span></span></label>
+        <label><input type="radio" name="aws" value="Upstash free tier for the demos"><span>Upstash free tier<span class="d">256 MB, 500K commands/mo, Sydney</span></span></label>
+      </fieldset>
+      <div class="row"><button type="submit">Queue answer</button><span class="queued" aria-live="polite"></span></div>
+    </form>
+  </div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="sources">
+  <p class="eyebrow">Sources</p>
+  <h2>Where the facts come from</h2>
+  <p class="sub">Web sources were read on 2026-11-28. Anything that couldn't be confirmed is marked as such in the text.</p>
+  <ul class="src">
+    <li>This repo: <code>docker-compose.yml:23-53, 165-207</code>, <code>Makefile:14-31, 78-106</code>, <code>registry/projects.yaml</code>, <code>ai_specs/s00_project_plan.md:99-106</code>, <code>.lavish/s00_central-ai-plan.html:352</code>, <code>AGENTS.md</code> (D35, next free D40)</li>
+    <li>data-qa-agent: <code>docker-compose.yml:285-297</code>, <code>services/data-agent/agent/queue.py:23-25</code>, <code>services/backend-api/app/queue_client.py:29-30</code>. ConvFinQA-agent: <code>src/convfinqa/serving/limits.py:1-10</code></li>
+    <li>Licences: <a href="https://redis.io/legal/licenses/">redis.io/legal/licenses</a>, <a href="https://redis.io/blog/redis-8-ga/">Redis 8 GA</a></li>
+    <li>Releases and images: <a href="https://github.com/redis/redis/releases">redis releases</a>, <a href="https://github.com/valkey-io/valkey/releases">valkey releases</a>, <a href="https://hub.docker.com/r/valkey/valkey">valkey/valkey on Docker Hub</a>, <a href="https://valkey.io/topics/valkey-bundle/">valkey-bundle</a>, <a href="https://hub.docker.com/_/redis">redis on Docker Hub</a> (protected mode)</li>
+    <li>Add-ons and AI libraries: <a href="https://github.com/valkey-io/valkey-search">valkey-search</a>, <a href="https://docs.litellm.ai/blog/valkey_semantic_caching">LiteLLM: Valkey semantic caching</a>, <a href="https://docs.litellm.ai/docs/proxy/redis_requirements">LiteLLM: what the proxy needs Redis for</a>, <a href="https://github.com/redis-developer/langgraph-redis">langgraph-redis</a></li>
+    <li>Operating it: <a href="https://redis.io/docs/latest/develop/reference/eviction/">eviction</a>, <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/">ACLs</a>, <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">persistence</a>, <a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/">distributed locks</a>, <a href="https://docs.bullmq.io/guide/going-to-production">BullMQ in production</a></li>
+    <li>AWS prices: <a href="https://aws.amazon.com/elasticache/pricing/">ElastiCache</a>, <a href="https://aws.amazon.com/memorydb/pricing/">MemoryDB</a>, <a href="https://aws.amazon.com/ec2/pricing/on-demand/">EC2</a>, <a href="https://aws.amazon.com/vpc/pricing/">VPC / NAT</a> (price list files of 2026-11-25)</li>
+    <li>AWS networking: <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/connecting-public-endpoint.html">ElastiCache public endpoints</a>, <a href="https://docs.aws.amazon.com/apprunner/latest/dg/network-vpc.html">App Runner VPC access</a></li>
+    <li>Other hosts: <a href="https://upstash.com/pricing/redis">Upstash pricing</a>, <a href="https://redis.io/pricing/">Redis Cloud pricing</a></li>
+  </ul>
+</section>
+
+</main>
+
+<script>
+  // Plain fallback first, so the code reads even if the renderer below cannot load.
+  for (const el of document.querySelectorAll('.code[data-src]')) {
+    const src = document.getElementById(el.dataset.src);
+    const pre = document.createElement('pre'); pre.className = 'fallback';
+    pre.textContent = src.textContent.replace(/^\n/, '');
+    el.replaceChildren(pre);
+  }
+</script>
+<script type="module">
+  import { File } from "https://esm.sh/@pierre/diffs@1.2.10?bundle";
+  const root = document.documentElement;
+  const dark = root.dataset.theme === 'dark' ||
+    (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  for (const el of document.querySelectorAll('.code[data-src]')) {
+    const src = document.getElementById(el.dataset.src);
+    const file = { name: src.dataset.name, contents: src.textContent.replace(/^\n/, '') };
+    try {
+      el.replaceChildren();
+      new File({ theme: { light: 'github-light', dark: 'github-dark' }, themeType: dark ? 'dark' : 'light', overflow: 'wrap' })
+        .render({ containerWrapper: el, file });
+    } catch (e) {
+      const pre = document.createElement('pre'); pre.className = 'fallback'; pre.textContent = file.contents;
+      el.replaceChildren(pre);
+    }
+  }
+</script>
+</body>
+</html>
