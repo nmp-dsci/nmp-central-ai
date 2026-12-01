@@ -417,6 +417,27 @@ projects:
       rotation-tracker/.lavish/s03). Weekly, Saturday 09:00 Sydney, by launchd on the owner's
       Mac. Consumers import `staging` over postgres_fdw as `market_ro` (rotation-tracker first).
 
+  - id: P13
+    name: reels-agent
+    path: ../reels-agent
+    status: migrated           # 2026-12-01: make check --only P13 PASS (smoke=0 runs=4)
+    # No ui block, like P11 and P12: no hue is left 30 degrees from the others (D8).
+    observability:
+      backend: mlflow   # D33: a ledger of runs and metrics only; no traces, no prompt text
+    mlflow:
+      client: python    # services/recreator is TypeScript; it logs through a uv script
+      experiments: [reels-agent/recreations]
+      verify: runs
+      smoke: cd services/recreator && uv run --script py/mlflow_log.py --fixture tests/fixtures/run-smoke
+    notes: >-
+      The video recreation service (services/recreator, Claude Agent SDK on the Claude Code
+      login). One parent run per recreation job, one nested run per agent call (scout,
+      foundation, builder try, judge) with tokens by type, notional cost at list prices,
+      turns, time and the try's score. The SDK's total_cost_usd is cumulative per session, so a
+      resumed call's cost is the difference; a call with no result message is priced from its
+      per-message usage and tagged cost_estimated=true. Logged by `reels recreate` after each job;
+      backfill with `make mlflow-log`.
+
   # ---- not on the platform, listed so the map is complete ----------------
   # Langfuse is a platform service, not a sibling repo, but its database lives on the
   # shared cluster like everyone else's — so it is declared here and `make db-init`
