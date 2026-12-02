@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-lavish-annotate="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plan structure: lessons from "The harness is not enough"</title>
+<link rel="stylesheet" href="house.css">
+<link rel="stylesheet" href="project.css">
+<style>
+  /* page-local layout only. Tokens come from house.css. */
+  .hero{ border-bottom:1px solid var(--line-2); padding-bottom:var(--s5); margin-bottom:var(--s6); }
+  .mt{ margin-top:var(--s4); }
+  .ts{ font-family:var(--mono); font-size:var(--t-2); color:var(--muted); text-decoration:none; }
+  .ts:hover{ color:var(--accent); }
+  .take h3{ margin-top:0; }
+  .take p{ margin-bottom:var(--s2); }
+  .take .so{ border-top:1px dashed var(--line-2); padding-top:var(--s2); font-size:var(--t-1); }
+  .take .so b{ color:var(--accent); }
+  table.wide{ min-width:860px; }
+  td .what{ color:var(--ink); font-weight:600; display:block; }
+  td .why{ color:var(--muted); font-size:var(--t-2); display:block; margin-top:2px; }
+  td.nw, th.nw{ white-space:nowrap; }
+  .sec{ display:grid; grid-template-columns:3.2rem minmax(0,1fr); gap:var(--s3); padding:var(--s4) 0; border-top:1px solid var(--line-2); }
+  .sec .no{ font-family:var(--mono); font-size:var(--t2); color:var(--accent); line-height:1; }
+  .sec h3{ margin:0 0 var(--s1); }
+  .sec ul{ margin:var(--s2) 0; }
+  .sec .closes{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--s2); margin-top:var(--s2); }
+  .sec .closes div{ font-size:var(--t-1); background:var(--panel); border:1px solid var(--line-2); border-radius:var(--r); padding:var(--s2) var(--s3); }
+  .sec .closes .k{ display:block; font-family:var(--mono); font-size:var(--t-2); color:var(--muted); margin-bottom:2px; }
+  .figscroll{ overflow-x:auto; }
+  .mermaid{ min-width:680px; }
+  pre.skill{ overflow-x:auto; font-size:var(--t-2); line-height:1.5; }
+  form.q{ display:grid; gap:var(--s2); }
+  form.q label{ display:flex; gap:var(--s2); align-items:flex-start; }
+  form.q label span small{ display:block; color:var(--muted); }
+  form.q button{ justify-self:start; }
+  .checklist li{ margin-bottom:var(--s1); }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">nmp-central-ai · s09 · input for a portfolio planning skill</span>
+  <h1>Plan in layers so the review is boring.</h1>
+  <p class="lede">Key takeaways from Dex Horthy's talk <em>"AI Writes the Code Now. So Why Is Everything Falling Apart?"</em> (AIE Highlights, AI Engineer World's Fair 2026, 17 min). The page then turns them into a <b>plan standard</b>: one fixed set of sections that every feature plan in the portfolio must fill in. The aim is that nothing gets assumed during the build or discovered during review.</p>
+  <dl class="kv mt">
+    <dt>source</dt><dd><a href="https://www.youtube.com/watch?v=m8XF2bo6aeY">youtube.com/watch?v=m8XF2bo6aeY</a>. Transcript indexed in transcript-rag-agent (19 chunks); timestamps below link to the moment.</dd>
+    <dt>speaker</dt><dd>Dex Horthy, co-founder of HumanLayer</dd>
+    <dt>this page</dt><dd>the takeaways, a gap check against your plans s07, s08 and s11, the proposed standard, a draft skill, and four decisions</dd>
+  </dl>
+</header>
+
+<section>
+  <span class="eyebrow">the claim in one line</span>
+  <div class="callout">
+    <p><b>"No amount of harness engineering or loops maxing can solve what is fundamentally a model training issue."</b> Models are rewarded for passing tests, not for keeping a codebase maintainable. So a human still has to own the design. The cheapest place to do that is in a structured plan before any code exists, not in review afterwards. <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=0s">0:00</a></p>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">01 · key takeaways</span>
+  <h2>Seven things the talk argues, and what each means for a plan</h2>
+  <div class="cards">
+    <article class="card take">
+      <h3>1. The bottleneck moved to review</h3>
+      <p>In the 2022 factory, building and reviewing both took hours to days. Agents cut building to minutes, but reviewing and testing still take hours to days. Agentic review helps, but review "is probably still the bottleneck". <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=243s">4:03</a></p>
+      <p class="so"><b>For plans:</b> plan to make review fast, not only to make the build fast.</p>
+    </article>
+    <article class="card take">
+      <h3>2. Teams already solved this once</h3>
+      <p>Upfront planning, architecture proposals and sprint planning existed so that work would need less rework and less line-by-line review: "because we aligned on everything ahead of time". <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=184s">3:04</a></p>
+      <p class="so"><b>For plans:</b> a plan is an alignment artifact. The review then checks the code against it.</p>
+    </article>
+    <article class="card take">
+      <h3>3. "Lights-off" breaks within months</h3>
+      <p>HumanLayer stopped reading the code in July 2025. They then hit bugs the agent couldn't fix, in code nobody had read for three months. Agents start to struggle in a codebase after about 3 to 6 months. The symptom is <em>shotgun surgery</em>: changing one part breaks other parts. <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=408s">6:48</a></p>
+      <p class="so"><b>For plans:</b> the plan must say where new code lives and which boundaries it must not cross.</p>
+    </article>
+    <article class="card take">
+      <h3>4. Why: RL rewards passing tests, not good design</h3>
+      <p>SWE-bench-style training gives a binary reward: did the hidden tests pass? Nothing in it penalises poor design. That produces unneeded try/catches and type casts made just to pass. The cost of bad architecture shows up "in months and years", too late to feed back into training. <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=619s">10:19</a></p>
+      <p class="so"><b>For plans:</b> design quality has to be specified by a human, because the model was never rewarded for it.</p>
+    </article>
+    <article class="card take">
+      <h3>5. More review agents only raise the floor</h3>
+      <p>Judge models and adversarial PR bots help, "but if the model knew what good code looks like, it would probably write it in the first place". So for now, "we're stuck reading the code". <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=771s">12:51</a></p>
+      <p class="so"><b>For plans:</b> automated review checks the code against the plan. It is not the place where design gets decided.</p>
+    </article>
+    <article class="card take">
+      <h3>6. Plan in four layers</h3>
+      <p><b>Product review</b> (problem, desired behaviour, mockups), then <b>system architecture</b> (component contracts, data models, constraints), then <b>program design</b> (method signatures, file layout, call stacks; "really underemphasized"), then <b>vertical slices</b> (order of implementation, multi-repo coordination, checks between phases). Small changes still go straight to the agent. <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=822s">13:42</a></p>
+      <p class="so"><b>For plans:</b> this is the skeleton of the standard below.</p>
+    </article>
+    <article class="card take">
+      <h3>7. 30 minutes of planning saves hours of review</h3>
+      <p>"You don't have too many PRs; you have too many bad PRs." A good PR reads as "yep, this is what we discussed". Even 20% rework is a burden on both the author and the reviewer. Planning with model help makes alignment, review and coding all faster, and you still read and own every line. <a class="ts" href="https://www.youtube.com/watch?v=m8XF2bo6aeY&t=878s">14:38</a></p>
+      <p class="so"><b>For plans:</b> the test of a plan is whether a reviewer can say "this is what we discussed".</p>
+    </article>
+  </div>
+</section>
+
+<section class="mt">
+  <span class="eyebrow">02 · where the time goes</span>
+  <h2>Each planning layer removes a kind of review surprise</h2>
+  <div class="figscroll card">
+<pre class="mermaid">
+flowchart LR
+  S{"Size gate"} -->|small| A["Agent builds directly<br/>from a short brief"]
+  S -->|feature| P["1 Product review<br/>problem · behaviour · mockup"]
+  P --> R["2 System architecture<br/>contracts · data model · constraints"]
+  R --> D["3 Program design<br/>files · signatures · call stacks"]
+  D --> V["4 Vertical slices<br/>order · checks between phases"]
+  V --> B["Agent builds slice by slice"]
+  B --> Q["Review against the plan<br/>'this is what we discussed'"]
+  Q -.->|deviation| D
+</pre>
+  </div>
+  <p class="sub">The dotted line is the only loop that should exist. If the build departs from the plan, the program-design section is updated and the change is called out in the PR. The reviewer should never be the first to find it.</p>
+</section>
+
+<section class="mt">
+  <span class="eyebrow">03 · gap check against your current plans</span>
+  <h2>Your plans already cover two of the four layers. The program-design layer is the one missing.</h2>
+  <p>Read from the section headings of <code>s07_deepseek-harness-plan</code> and <code>s08_redis-spike-plan</code> in this folder, and from the s11 vertical-slice rules in transcript-rag-agent. "Partly" means the content appears in some plans but not as a required section.</p>
+  <div class="tablewrap">
+    <table class="wide">
+      <thead><tr><th>Talk layer / plan element</th><th class="nw">Today</th><th>Evidence</th><th>What goes wrong without it</th></tr></thead>
+      <tbody>
+        <tr><td><span class="what">Product review: problem, desired behaviour</span></td><td class="nw"><span class="badge ok">yes</span></td><td>Both open with a one-line goal (s08 "One shared Redis…", s07 "Run DeepSeek Harness…")</td><td>—</td></tr>
+        <tr><td><span class="what">Current state, verified</span></td><td class="nw"><span class="badge ok">yes</span></td><td>s08 "What already exists", s07/s08 "Where the facts come from"</td><td>—</td></tr>
+        <tr><td><span class="what">System architecture: components, contracts</span></td><td class="nw"><span class="badge warn">partly</span></td><td>s08 "Where it sits", s07 "One committed config, one guarded launcher, one logger"</td><td>Contracts and the data model are described in prose, so the build decides the exact shapes</td></tr>
+        <tr><td><span class="what">Program design: files, signatures, call stacks</span></td><td class="nw"><span class="badge bad">missing</span></td><td>s07 has "The files, in the repo's own idiom" (a file list), but no plan gives signatures or a call stack</td><td>The agent picks module boundaries. This is where shotgun surgery and "why is this here?" review comments come from.</td></tr>
+        <tr><td><span class="what">Vertical slices with checks</span></td><td class="nw"><span class="badge ok">yes</span></td><td>s11 V0–V8: each slice has a hypothesis, a UI review path and a loop gate. s07 "Three phases".</td><td>—</td></tr>
+        <tr><td><span class="what">Risks, failure modes</span></td><td class="nw"><span class="badge ok">yes</span></td><td>s07 "Risks and what covers each one", s08 "What can go wrong"</td><td>—</td></tr>
+        <tr><td><span class="what">Migration, back-compat, rollback</span></td><td class="nw"><span class="badge warn">partly</span></td><td>Covered when the topic forces it; not a required section</td><td>Found at deploy time, or by the reviewer</td></tr>
+        <tr><td><span class="what">Assumptions register</span></td><td class="nw"><span class="badge bad">missing</span></td><td>Open choices are listed ("Six choices before Phase 0"), but silent assumptions are not</td><td>The build fills gaps with guesses, and review finds them later. This is the failure you described.</td></tr>
+        <tr><td><span class="what">Review contract: what the PR is checked against</span></td><td class="nw"><span class="badge bad">missing</span></td><td>No plan says which sections a reviewer verifies, or how a deviation gets reported</td><td>Review becomes open-ended reading instead of a check against agreed decisions</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="mt">
+  <span class="eyebrow">04 · the proposed standard</span>
+  <h2>Eleven sections, always in this order</h2>
+  <p>Every feature plan fills in every section. If a section doesn't apply, the plan says so in one line with the reason, so that skipping it is a visible choice. Each section closes one question, and the boxes under it name the build-time assumption and the review-time surprise it prevents.</p>
+
+  <div class="sec"><div class="no">00</div><div>
+    <h3>Size gate</h3>
+    <p>Decide whether this needs a plan at all. A full plan is required if <b>any</b> of these is true: more than one module changes, a schema or data model changes, a public contract changes (API, CLI, file format), a new dependency or platform service is added, the UI changes, or the work spans more than one repo. Otherwise the agent gets a short brief: goal, files, done-when. Uses criteria only, not size estimates.</p>
+    <div class="closes"><div><span class="k">closes</span>Is this worth planning?</div><div><span class="k">prevents</span>A one-line fix with a ten-section plan, or a schema change with no plan</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">01</div><div>
+    <h3>Problem and desired behaviour <span class="tag">product review</span></h3>
+    <ul><li>Who it's for and the problem in one sentence</li><li>Current behaviour vs desired behaviour, side by side</li><li><b>Non-goals</b>: what this explicitly won't do</li><li>A mockup in the house UI if anything is visible to the user</li></ul>
+    <div class="closes"><div><span class="k">build assumption it prevents</span>"I assumed it also needed to handle X"</div><div><span class="k">review surprise it prevents</span>"That isn't what I meant"</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">02</div><div>
+    <h3>Ground truth</h3>
+    <p>The current state, verified rather than remembered. Each claim cites <code>file:line</code>, a command output or a doc, and is marked <span class="badge ok">verified</span>. Includes the relevant platform contract (<code>PLATFORM.md</code>) if tracking, DB, gateway or deploy is involved.</p>
+    <div class="closes"><div><span class="k">build assumption</span>"I thought that function already existed"</div><div><span class="k">review surprise</span>"This duplicates something we already have"</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">03</div><div>
+    <h3>System architecture</h3>
+    <ul><li>Components touched or added, and what each owns</li><li><b>Contracts</b>: API routes, CLI flags, file formats, events. Exact shapes, not prose.</li><li><b>Data model</b>: tables, columns, JSON schemas, Chroma metadata keys</li><li>Constraints: platform services, single-process rules, secrets, cost</li></ul>
+    <div class="closes"><div><span class="k">build assumption</span>The agent invents a payload shape</div><div><span class="k">review surprise</span>Two components disagree on a contract</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">04</div><div>
+    <h3>Program design <span class="badge bad">new</span></h3>
+    <p>The layer the talk calls "really underemphasized", and the one your plans don't have yet.</p>
+    <ul><li><b>File layout</b>: each file created or changed, with one line on what it owns</li><li><b>Signatures</b>: every new public function or class, with typed parameters and return type</li><li><b>Call stack</b> for the main path, from entry point down to storage</li><li><b>Boundaries</b>: what this code must not import or reach into</li></ul>
+    <div class="closes"><div><span class="k">build assumption</span>The agent chooses where code goes</div><div><span class="k">review surprise</span>Shotgun surgery, needless try/catches, misplaced logic</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">05</div><div>
+    <h3>Vertical slices</h3>
+    <p>Your existing s11 rule, made standard. Each slice has: a <b>hypothesis</b>, the exact <b>review path</b> where its effect can be seen, its <b>gate</b> (deterministic checks first, then judge checks), and which repos it touches. Vertical only, never horizontal layers. A slice whose hypothesis can't be seen fails review.</p>
+    <div class="closes"><div><span class="k">build assumption</span>"I'll wire the UI up at the end"</div><div><span class="k">review surprise</span>One huge PR with nothing visible until the end</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">06</div><div>
+    <h3>Verification plan</h3>
+    <p>For each slice: the tests to add (name the file), the eval or metric, any fixture needed, and what gets mocked. Says what "done" means in terms a reviewer can check.</p>
+    <div class="closes"><div><span class="k">build assumption</span>"Tests pass" taken to mean "done"</div><div><span class="k">review surprise</span>Tests rewritten to pass rather than to specify</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">07</div><div>
+    <h3>Risks, failure modes, migration</h3>
+    <p>Each risk paired with what covers it. Also required: data migration, backwards compatibility, and how to roll back. Write "none, because …" rather than leaving any of them out.</p>
+    <div class="closes"><div><span class="k">build assumption</span>"Existing data will be fine"</div><div><span class="k">review surprise</span>"What happens to the 17k chunks already indexed?"</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">08</div><div>
+    <h3>Assumptions register <span class="badge bad">new</span></h3>
+    <p>Every assumption the plan depends on, each with a status: <span class="badge ok">verified</span> (with evidence), <span class="badge warn">to verify in slice N</span> (a spike), or <span class="badge info">→ decision</span> (moved to section 09). <b>Rule: the build may not rely on any assumption that isn't in this table.</b></p>
+    <div class="closes"><div><span class="k">build assumption</span>Turns silent guesses into listed, checkable ones</div><div><span class="k">review surprise</span>"Why did you assume that?"</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">09</div><div>
+    <h3>Decisions</h3>
+    <p>Open choices, each with options, trade-offs and a recommendation, collected as Lavish input forms. Once answered, a decision becomes a numbered <code>D</code> entry and is written into the sections it affects. Resolved questions are removed from the open list.</p>
+    <div class="closes"><div><span class="k">build assumption</span>The agent picks a side on its own</div><div><span class="k">review surprise</span>"We never agreed to that"</div></div>
+  </div></div>
+
+  <div class="sec"><div class="no">10</div><div>
+    <h3>Review contract <span class="badge bad">new</span></h3>
+    <p>What the PR is checked against: sections 03–06 plus the decisions. Each PR says which slice it implements and lists any <b>deviation from the plan</b>, with the reason. A deviation updates the plan before merge (the dotted loop in the diagram).</p>
+    <div class="closes"><div><span class="k">build assumption</span>"Small changes to the plan don't need mentioning"</div><div><span class="k">review surprise</span>Review reduced to "yep, this is what we discussed"</div></div>
+  </div></div>
+
+  <div class="callout mt">
+    <p><b>Definition of ready:</b> a plan moves to build only when sections 00–10 are all filled in or explicitly marked n/a, no assumption is left unverified without a named slice to check it, every decision is answered, and every slice has a review path you can open.</p>
+  </div>
+</section>
+
+<section class="mt">
+  <span class="eyebrow">05 · the skill this becomes</span>
+  <h2>Built: <code>feature-plan</code></h2>
+  <div class="callout"><p><b>Lives at</b> <code>plugins/nmp-platform/skills/feature-plan/</code>, linked from <code>.agents/skills/feature-plan</code>, so every portfolio repo gets it through the nmp-platform plugin (0.4.0). Three files: <code>SKILL.md</code> (workflow with lavish, section contract, definition of ready, PR block), <code>template.html</code> (the eleven sections in house UI, each with <code>TODO:</code> markers), and <code>check_plan.py</code> (structure gate; <code>--ready</code> adds the definition-of-ready checks).</p></div>
+  <p>The skill would make the agent fill in the standard. It writes the plan as a Lavish artifact in the house UI, with sections in the fixed order, and refuses to say "ready" until the definition of ready holds. Draft frontmatter and outline:</p>
+<pre class="skill card"><code>---
+name: feature-plan
+description: Write a feature plan that follows the portfolio plan standard
+  (size gate, product, ground truth, architecture, program design, vertical
+  slices, verification, risks, assumptions, decisions, review contract). Use
+  when asked to plan, design or spec a feature, change or spike in any
+  nmp-ai-portfolio project, before any code is written.
+---
+
+1. Run the size gate (§00). If no criterion is met, write a short brief and stop.
+2. Read the project AGENTS.md, readme and PLATFORM.md if platform services are involved.
+3. Write .lavish/sNN_&lt;name&gt;-plan.html with house.css + project.css,
+   sections 00-10 in order, each filled in or marked "n/a, because ...".
+4. Every §02 claim cites file:line or a command. Every §04 signature is typed.
+5. Anything not verified goes in §08. Anything that needs the user goes in §09 as an input form.
+6. Run the definition-of-ready check; list failing items instead of claiming ready.
+7. Open with lavish-axi; on answers, fold each decision into the sections and remove it from §09.
+
+Review side: the PR template asks "which slice" and "deviations from plan".</code></pre>
+</section>
+
+<section class="mt">
+  <span class="eyebrow">06 · decisions before the skill is written</span>
+  <h2>Four choices</h2>
+  <div class="cards">
+    <form class="card q" data-lavish-question="skill-home" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('home'); if (v) window.lavish.queuePrompt('Skill home: ' + v, { tag: 'choice', text: 'Skill home: ' + v, element: event.currentTarget, data: { question: 'skill-home', answer: v } });">
+      <h3>D1 · Where the skill lives</h3>
+      <label><input type="radio" name="home" value="nmp-platform plugin (every project gets it)" checked><span>nmp-platform plugin <span class="badge rec">rec</span><small>Next to platform-ui and the others. Every portfolio repo gets it with no per-repo copy.</small></span></label>
+      <label><input type="radio" name="home" value="nmp-central-ai/.agents/skills only"><span>nmp-central-ai/.agents/skills only<small>Only available when working inside central-ai</small></span></label>
+      <button type="submit" class="btn">Queue answer</button>
+    </form>
+    <form class="card q" data-lavish-question="program-design-depth" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('depth'); if (v) window.lavish.queuePrompt('Program design depth: ' + v, { tag: 'choice', text: 'Program design depth: ' + v, element: event.currentTarget, data: { question: 'program-design-depth', answer: v } });">
+      <h3>D2 · How deep §04 goes</h3>
+      <label><input type="radio" name="depth" value="new public signatures + main-path call stack" checked><span>New public signatures + main-path call stack <span class="badge rec">rec</span><small>Fixes module boundaries without writing the code twice</small></span></label>
+      <label><input type="radio" name="depth" value="every function signature incl. private"><span>Every signature, including private ones<small>Closest to pseudocode; slower to plan</small></span></label>
+      <label><input type="radio" name="depth" value="file layout only"><span>File layout only<small>What s07 does today</small></span></label>
+      <button type="submit" class="btn">Queue answer</button>
+    </form>
+    <form class="card q" data-lavish-question="pr-contract" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('pr'); if (v) window.lavish.queuePrompt('Review contract enforcement: ' + v, { tag: 'choice', text: 'Review contract: ' + v, element: event.currentTarget, data: { question: 'pr-contract', answer: v } });">
+      <h3>D3 · Enforcing the review contract (§10)</h3>
+      <label><input type="radio" name="pr" value="PR template section (slice + deviations)" checked><span>PR template section <span class="badge rec">rec</span><small>Two headings in each repo's PR template</small></span></label>
+      <label><input type="radio" name="pr" value="no-mistakes pipeline checks the PR against the plan"><span>no-mistakes pipeline checks it<small>Automated diff-vs-plan review step</small></span></label>
+      <label><input type="radio" name="pr" value="skill guidance only"><span>Skill guidance only<small>Nothing enforced</small></span></label>
+      <button type="submit" class="btn">Queue answer</button>
+    </form>
+    <form class="card q" data-lavish-question="backfill" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('bf'); if (v) window.lavish.queuePrompt('Existing plans: ' + v, { tag: 'choice', text: 'Existing plans: ' + v, element: event.currentTarget, data: { question: 'backfill', answer: v } });">
+      <h3>D4 · Existing plans</h3>
+      <label><input type="radio" name="bf" value="leave as dated receipts; standard applies from next plan" checked><span>Leave them; apply from the next plan <span class="badge rec">rec</span><small>Matches D30: artifacts are dated receipts</small></span></label>
+      <label><input type="radio" name="bf" value="retrofit the in-flight plan as a pilot"><span>Retrofit one in-flight plan as a pilot<small>Tests the standard on real work first</small></span></label>
+      <button type="submit" class="btn">Queue answer</button>
+    </form>
+  </div>
+</section>
+
+<section class="mt">
+  <span class="eyebrow">sources</span>
+  <ul class="sub">
+    <li>Transcript of <a href="https://www.youtube.com/watch?v=m8XF2bo6aeY">m8XF2bo6aeY</a>, read from transcript-rag-agent <code>/api/corpus/m8XF2bo6aeY/chunks</code>, 2026-12-02. Quotes are lightly cleaned of filler words.</li>
+    <li>Gap check: section headings of <code>s07_deepseek-harness-plan.html</code> and <code>s08_redis-spike-plan.html</code> (this folder), and the s11 vertical-slice rules in transcript-rag-agent.</li>
+    <li>The talk refers to HumanLayer's earlier talk at AI Engineer Miami for more on vertical vs horizontal plans; not reviewed here.</li>
+  </ul>
+</section>
+
+</main>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      fontFamily: v('--sans'),
+      primaryColor: v('--panel'),
+      primaryBorderColor: v('--accent'),
+      primaryTextColor: v('--ink'),
+      lineColor: v('--line-3'),
+      secondaryColor: v('--band'),
+      tertiaryColor: v('--panel'),
+    },
+  });
+</script>
+</body>
+</html>

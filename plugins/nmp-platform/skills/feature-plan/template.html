@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-lavish-annotate="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TODO: feature name — plan</title>
+<!-- feature-plan template. Structure is fixed: keep every data-plan-section, in order.
+     A section that does not apply says "n/a — because …". Replace every TODO: marker.
+     Check with: uv run python check_plan.py <this file> -->
+<link rel="stylesheet" href="house.css">
+<link rel="stylesheet" href="project.css">
+<style>
+  /* page-local layout only. Tokens come from house.css. */
+  .hero{ border-bottom:1px solid var(--line-2); padding-bottom:var(--s5); margin-bottom:var(--s6); }
+  section[data-plan-section]{ margin-top:var(--s7); }
+  .figscroll{ overflow-x:auto; }
+  .mermaid{ min-width:640px; }
+  table.mid{ min-width:680px; }
+  td.nw, th.nw{ white-space:nowrap; }
+  pre.sig{ overflow-x:auto; font-size:var(--t-2); }
+  form.q{ display:grid; gap:var(--s2); }
+  form.q label{ display:flex; gap:var(--s2); align-items:flex-start; }
+  form.q label span small{ display:block; color:var(--muted); }
+  form.q button{ justify-self:start; }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">TODO: project · sNN · feature plan</span>
+  <h1>TODO: the outcome in one sentence.</h1>
+  <p class="lede">TODO: two or three lines — what changes for whom, and the one decision that matters most.</p>
+  <div class="verdict">
+    <div class="stat"><div class="l">status</div><div class="n">draft</div></div>
+    <div class="stat"><div class="l">slices</div><div class="n">TODO: n</div></div>
+    <div class="stat"><div class="l">open decisions</div><div class="n">TODO: n</div></div>
+    <div class="stat"><div class="l">unverified assumptions</div><div class="n">TODO: n</div></div>
+  </div>
+</header>
+
+<section id="sec-00" data-plan-section="00">
+  <span class="eyebrow">00 · size gate</span>
+  <h2>Why this needs a plan</h2>
+  <p>TODO: the criteria that triggered it — more than one module / schema or data model / public contract / new dependency or platform service / user-visible change / more than one repo.</p>
+</section>
+
+<section id="sec-01" data-plan-section="01">
+  <span class="eyebrow">01 · problem and desired behaviour</span>
+  <h2>TODO: the problem as a heading</h2>
+  <p>TODO: who it is for, and the problem in one sentence.</p>
+  <div class="split">
+    <div class="card"><h3>Today</h3><p>TODO: current behaviour.</p></div>
+    <div class="card"><h3>After</h3><p>TODO: desired behaviour.</p></div>
+  </div>
+  <h3>Non-goals</h3>
+  <ul><li>TODO: what this explicitly will not do.</li></ul>
+  <!-- If user-visible: a mockup in the house UI here, styled as the real product. Else: n/a — because … -->
+  <p>TODO: mockup, or "n/a — because nothing user-visible changes".</p>
+</section>
+
+<section id="sec-02" data-plan-section="02">
+  <span class="eyebrow">02 · ground truth</span>
+  <h2>What exists today, verified</h2>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th>Fact</th><th>Evidence</th><th class="nw">Status</th></tr></thead>
+    <tbody>
+      <tr><td>TODO: fact</td><td><code>TODO: path/file.py:123</code> or command</td><td class="nw"><span class="badge ok">verified</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="sec-03" data-plan-section="03">
+  <span class="eyebrow">03 · system architecture</span>
+  <h2>Components, contracts, data model</h2>
+  <div class="figscroll card"><pre class="mermaid">
+flowchart LR
+  A["TODO: component"] --> B["TODO: component"]
+  </pre></div>
+  <h3>Components</h3>
+  <dl class="kv"><dt>TODO: component</dt><dd>TODO: what it owns</dd></dl>
+  <h3>Contracts (exact shapes)</h3>
+  <pre class="sig card"><code>TODO: e.g. POST /api/x  {"id": str, "items": list[Item]} -> 200 {"ok": bool}</code></pre>
+  <h3>Data model</h3>
+  <p>TODO: tables / columns / JSON schema / metadata keys added or changed — or "n/a — because …".</p>
+  <h3>Constraints</h3>
+  <ul><li>TODO: platform services (PLATFORM.md), process rules, secrets, cost.</li></ul>
+</section>
+
+<section id="sec-04" data-plan-section="04">
+  <span class="eyebrow">04 · program design</span>
+  <h2>Files, signatures, call stack</h2>
+  <h3>File layout</h3>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th>File</th><th class="nw">New / changed</th><th>Owns</th></tr></thead>
+    <tbody><tr><td><code>TODO: src/…/file.py</code></td><td class="nw">TODO</td><td>TODO</td></tr></tbody>
+  </table></div>
+  <h3>Signatures (every new public function or class)</h3>
+  <pre class="sig card"><code>TODO: def name(arg: Type, *, opt: int = 0) -&gt; Result: ...</code></pre>
+  <h3>Call stack — main path</h3>
+  <pre class="sig card"><code>TODO: entry (route / CLI) → service.fn() → store.write()</code></pre>
+  <h3>Boundaries</h3>
+  <ul><li>TODO: what this code must not import or reach into.</li></ul>
+</section>
+
+<section id="sec-05" data-plan-section="05">
+  <span class="eyebrow">05 · vertical slices</span>
+  <h2>Build order — each slice visible on its own</h2>
+  <div class="cards">
+    <article class="card" data-slice="V0">
+      <h3>V0 · TODO: slice name</h3>
+      <dl class="kv">
+        <dt>hypothesis</dt><dd data-field="hypothesis">TODO: what this slice proves</dd>
+        <dt>review path</dt><dd data-field="review-path">TODO: URL or command where the effect is visible</dd>
+        <dt>gate</dt><dd data-field="gate">TODO: deterministic checks, then judge checks</dd>
+        <dt>repos</dt><dd>TODO</dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<section id="sec-06" data-plan-section="06">
+  <span class="eyebrow">06 · verification</span>
+  <h2>How each slice is proven</h2>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th class="nw">Slice</th><th>Tests (file)</th><th>Eval / metric</th><th>Mocked</th><th>Done means</th></tr></thead>
+    <tbody><tr><td class="nw">V0</td><td><code>TODO: tests/test_x.py</code></td><td>TODO</td><td>TODO</td><td>TODO</td></tr></tbody>
+  </table></div>
+</section>
+
+<section id="sec-07" data-plan-section="07">
+  <span class="eyebrow">07 · risks, migration, rollback</span>
+  <h2>What can go wrong</h2>
+  <div class="tablewrap"><table class="mid">
+    <thead><tr><th>Risk / failure mode</th><th>What covers it</th></tr></thead>
+    <tbody><tr><td>TODO</td><td>TODO</td></tr></tbody>
+  </table></div>
+  <dl class="kv">
+    <dt>migration</dt><dd>TODO: or "none, because …"</dd>
+    <dt>back-compat</dt><dd>TODO: or "none, because …"</dd>
+    <dt>rollback</dt><dd>TODO: how to undo</dd>
+  </dl>
+</section>
+
+<section id="sec-08" data-plan-section="08">
+  <span class="eyebrow">08 · assumptions register</span>
+  <h2>Everything this plan takes as true</h2>
+  <p class="sub">The build may rely on nothing that is not in this table.</p>
+  <div class="tablewrap"><table class="mid" id="assumptions">
+    <thead><tr><th class="nw">#</th><th>Assumption</th><th class="nw">Status</th><th>Evidence / how it gets checked</th></tr></thead>
+    <tbody>
+      <tr><td class="nw">A1</td><td>TODO</td><td class="nw"><span class="badge warn">verify in V0</span></td><td>TODO</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="sec-09" data-plan-section="09">
+  <span class="eyebrow">09 · decisions</span>
+  <h2>Open choices</h2>
+  <div class="cards">
+    <form class="card q" data-lavish-question="d1" onsubmit="event.preventDefault(); const v = new FormData(event.currentTarget).get('d1'); if (v) window.lavish.queuePrompt('D1: ' + v, { tag: 'choice', text: 'D1: ' + v, element: event.currentTarget, data: { question: 'd1', answer: v } });">
+      <h3>D1 · TODO: question</h3>
+      <label><input type="radio" name="d1" value="TODO: option A" checked><span>TODO: option A <span class="badge rec">rec</span><small>TODO: trade-off</small></span></label>
+      <label><input type="radio" name="d1" value="TODO: option B"><span>TODO: option B<small>TODO: trade-off</small></span></label>
+      <button type="submit" class="btn">Queue answer</button>
+    </form>
+  </div>
+  <h3>Resolved</h3>
+  <ul id="resolved"><li>none yet</li></ul>
+</section>
+
+<section id="sec-10" data-plan-section="10">
+  <span class="eyebrow">10 · review contract</span>
+  <h2>What each PR is checked against</h2>
+  <p>Sections 03–06 and the resolved decisions. Each PR names its slice and lists deviations from this plan with reasons; a deviation updates §04/§05 here before merge.</p>
+<pre class="sig card"><code>## Plan
+- Plan: TODO: project/.lavish/sNN_feature-plan.html
+- Slice: V&lt;n&gt; — &lt;hypothesis&gt;
+- Review path: &lt;url or command&gt;
+
+## Deviations from plan
+- none   (or: what changed — why — plan §n updated)</code></pre>
+  <div class="callout"><p><b>Definition of ready:</b> §00–§10 filled or n/a with a reason · no TODO left · every assumption verified or tied to a slice · no open decisions · every slice has a review path.</p></div>
+</section>
+
+</main>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  mermaid.initialize({ startOnLoad: true, theme: 'base', themeVariables: {
+    fontFamily: v('--sans'), primaryColor: v('--panel'), primaryBorderColor: v('--accent'),
+    primaryTextColor: v('--ink'), lineColor: v('--line-3'), secondaryColor: v('--band'), tertiaryColor: v('--panel') } });
+</script>
+</body>
+</html>
