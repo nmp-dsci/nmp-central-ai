@@ -52,7 +52,7 @@ make -C ~/git/nmp-ai-portfolio/nmp-central-ai status   # health; `up` starts it
    project's default tracking URI to the central one, add a zero-cost `smoke` command, run
    `make check ARGS="--only <ID>"`. Full steps: `docs/onboarding.md`.
 6. Skills: install the `nmp-platform` plugin once (`/plugin marketplace add ~/git/nmp-ai-portfolio/nmp-central-ai`,
-   then `/plugin install nmp-platform@nmp-central-ai`). It carries `platform-mlflow`, `platform-db` and `platform-onboard`.
+   then `/plugin install nmp-platform@nmp-central-ai`). It carries `platform-mlflow`, `platform-db`, `platform-onboard`, `platform-ui` and `feature-plan` (every feature plan follows its eleven-section standard; written with lavish).
 
 ## Observability — Langfuse for traces, MLflow for the ledger (D33)
 

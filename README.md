@@ -42,7 +42,7 @@ on the same Postgres, host `localhost:5432` / `postgres:5432`.
 | `scripts/` | `mlflow_init.py` (experiments + ids), `db_init.py` (roles, databases, extensions, URLs), `check_projects.py` + `check_databases.py` (verifiers), `otlp_smoke.py` |
 | `PLATFORM.md` | the contract every agent and person reads |
 | `agent/` | portfolio-level `AGENTS.md` (+ `CLAUDE.md` import) installed one directory up |
-| `plugins/nmp-platform/` | skills plugin packaging: `platform-mlflow`, `platform-db`, `platform-onboard` skills |
+| `plugins/nmp-platform/` | skills plugin packaging: `platform-mlflow`, `platform-db`, `platform-onboard`, `platform-ui` skills, plus `feature-plan` (the portfolio plan standard, see `.lavish/s09`) |
 | `docs/` | onboarding and runbooks |
 | `infra/terraform/` | AWS demo stack (M2) |
 | `ai_specs/` | plans of record (`s00_project_plan.md`, `s02_m3_central_db.md`, `s04_db_ui.md`) and build receipts |
