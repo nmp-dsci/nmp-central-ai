@@ -439,6 +439,24 @@ projects:
       per-message usage and tagged cost_estimated=true. Logged by `reels recreate` after each job;
       backfill with `make mlflow-log`.
 
+  - id: P14
+    name: nmp-ai-gateway
+    path: ../nmp-ai-gateway
+    status: migrated           # 2026-12-12: make check --only P14 PASS (smoke=0 traces=1)
+    # No ui block, like P11-P13: no hue is left 30 degrees from the others (D8).
+    observability:
+      backend: mlflow   # D33; traces hold prompts and replies (local model, exploration only)
+    mlflow:
+      client: python
+      experiments: [nmp-ai-gateway/local-llm]
+      verify: traces
+      smoke: uv run python -m local_llm.tracing smoke   # canned call, no model
+    notes: >-
+      A local Qwen4 (davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF, 3-bit) on Ollama at
+      127.0.0.1:11434, private repo. `make ask` traces one call per question as a CHAT_MODEL
+      span: prompt, reply, build, token counts, time to first token and tokens per second.
+      Ollama's own `make chat` is not traced. No sibling uses it yet.
+
   # ---- not on the platform, listed so the map is complete ----------------
   # Langfuse is a platform service, not a sibling repo, but its database lives on the
   # shared cluster like everyone else's — so it is declared here and `make db-init`
